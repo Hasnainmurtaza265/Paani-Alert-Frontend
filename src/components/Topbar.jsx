@@ -70,8 +70,7 @@ export default function Topbar({ onMenu, menuOpen }) {
               <b>Hasnain M.</b>
               <Link to="/app/passport" onClick={close}>My water passport</Link>
               <Link to="/app/witness" onClick={close}>My contributions</Link>
-              <Link to="/app/admin" onClick={close}>Admin console</Link>
-              <Link to="/">Back to home page</Link>
+              <button type="button" className="popover-action" onClick={() => { localStorage.removeItem('paani.demo.auth'); window.location.href = '/'; }}>Sign out</button>
             </div>
           )}
         </div>

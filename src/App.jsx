@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
+import Login from './pages/Login';
 import { DemoDataProvider } from './context/DemoData';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -11,7 +12,11 @@ const Passport = lazy(() => import('./pages/Passport'));
 const Tankers = lazy(() => import('./pages/Tankers'));
 const Witness = lazy(() => import('./pages/Witness'));
 const Radar = lazy(() => import('./pages/Radar'));
-const Admin = lazy(() => import('./pages/Admin'));
+
+function ProtectedLayout() {
+  const authenticated = localStorage.getItem('paani.demo.auth') === '1';
+  return authenticated ? <Layout /> : <Navigate to="/login" replace />;
+}
 
 export default function App() {
   const { pathname } = useLocation();
@@ -21,7 +26,8 @@ export default function App() {
       <Suspense fallback={<div className="page-loading">Loading…</div>}>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/app" element={<Layout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/app" element={<ProtectedLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="map" element={<LiveMap />} />
             <Route path="report" element={<Report />} />
@@ -29,7 +35,6 @@ export default function App() {
             <Route path="tankers" element={<Tankers />} />
             <Route path="witness" element={<Witness />} />
             <Route path="radar" element={<Radar />} />
-            <Route path="admin" element={<Admin />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

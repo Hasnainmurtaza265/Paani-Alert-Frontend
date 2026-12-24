@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { LayoutDashboard, Map, Camera, Fingerprint, Truck, Users, Activity, Settings, ShieldCheck, X, PanelLeftClose, PanelLeftOpen, Droplet } from 'lucide-react';
+import { LayoutDashboard, Map, Camera, Fingerprint, Truck, Users, Activity, Settings, X, PanelLeftClose, PanelLeftOpen, Droplet } from 'lucide-react';
 import Logo from './Logo';
 import Modal from './Modal';
 import { Button } from './UI';
@@ -13,7 +13,6 @@ export const links = [
   { to: '/app/tankers', label: 'Tanker network', icon: Truck },
   { to: '/app/witness', label: 'Water witness', icon: Users },
   { to: '/app/radar', label: 'Stress radar', icon: Activity },
-  { to: '/app/admin', label: 'Admin console', icon: ShieldCheck },
 ];
 
 export default function Sidebar({ open, mobile, collapsed, onClose, onToggle }) {

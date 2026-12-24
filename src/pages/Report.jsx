@@ -119,7 +119,7 @@ export default function Report() {
           {reportId && (
             <div className="success-banner" role="status">
               <CheckCircle2 size={20} />
-              <div><b>Demo report created: {reportId}</b><small>It appears on the map and admin console for this session only. Nothing was sent to a server.</small>
+              <div><b>Demo report created: {reportId}</b><small>It appears on the community map for this session only. Nothing was sent to a server.</small>
                 <div className="success-actions"><Link className="button button-outline" to={`/app/map?incident=${reportId}`}>View on map</Link><Button variant="outline" onClick={again}>Report another</Button></div>
               </div>
             </div>
