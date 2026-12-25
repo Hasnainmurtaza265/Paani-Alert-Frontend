@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PAANI ALERT — Futuristic Water Management Platform</title>
   <link rel="stylesheet" href="/tailwind.generated.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <!-- Google Fonts: Inter & Space Grotesk -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -14,6 +15,12 @@
 
   <style>
     /* Global Aesthetics & Dark Navy Background */
+    #pa-real-map { width:100%; height:440px; min-height:380px; border:1px solid rgba(0,242,255,.35); border-radius:16px; overflow:hidden; background:#061525; z-index:1; }
+    #pa-real-map .leaflet-control-attribution { font-size:9px; }
+    #pa-real-map .leaflet-popup-content-wrapper, #pa-real-map .leaflet-popup-tip { background:#071b2e; color:#e8fcff; border:1px solid rgba(0,242,255,.4); }
+    #pa-real-map .leaflet-popup-content { margin:10px 12px; font:12px Inter,sans-serif; }
+    @media(max-width:640px){#pa-real-map{height:360px;min-height:340px;}}
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -470,7 +477,7 @@
                 <span class="w-2 h-2 rounded-full bg-cyanGlow animate-ping"></span>
                 Live Supply & Pipeline Tracking
               </div>
-              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">3D Isometric Area Map</h2>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Interactive Live Water Map</h2>
             </div>
 
             <!-- Zoom Controls & Status Badge -->
@@ -526,34 +533,12 @@
               </div>
             </div>
 
-            <!-- Right Side: 3D Isometric City Grid -->
-            <div class="lg:col-span-8 iso-map-wrapper rounded-2xl bg-navy-950/80 border border-cyanGlow/25 relative min-h-[380px] sm:min-h-[440px] flex items-center justify-center">
-              <div id="isoMapPlane" class="iso-map-plane relative w-[460px] h-[360px] rounded-2xl border border-cyanGlow/40">
-                <!-- Animated SVG Pipelines -->
-                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 460 360">
-                  <path d="M 40 70 L 180 70 L 230 160 L 410 160" fill="none" stroke="rgba(0,242,255,0.22)" stroke-width="6" />
-                  <path d="M 40 70 L 180 70 L 230 160 L 410 160" fill="none" stroke="#00f2ff" stroke-width="2.5" class="pipe-flow" />
-
-                  <path d="M 100 300 L 180 210 L 320 210 L 380 290" fill="none" stroke="rgba(0,242,255,0.22)" stroke-width="6" />
-                  <path d="M 100 300 L 180 210 L 320 210 L 380 290" fill="none" stroke="#00f59b" stroke-width="2.5" class="pipe-flow" />
-
-                  <path d="M 180 70 L 180 210" fill="none" stroke="#00f2ff" stroke-width="2" class="pipe-flow" />
-                  <path d="M 320 75 L 320 210" fill="none" stroke="#ffb703" stroke-width="2" class="pipe-flow" />
-                </svg>
-
-                <!-- 3D Isometric Buildings -->
-                <div class="iso-building w-10 h-14 left-[95px] top-[95px] rounded-sm"></div>
-                <div class="iso-building w-12 h-10 left-[215px] top-[90px] rounded-sm"></div>
-                <div class="iso-building w-14 h-12 left-[245px] top-[235px] rounded-sm"></div>
-                <div class="iso-building w-9 h-9 left-[120px] top-[210px] rounded-sm"></div>
-                <div class="iso-building w-12 h-16 left-[345px] top-[85px] rounded-sm"></div>
-
-                <!-- Interactive Pins Container (Populated by JS) -->
-                <div id="mapPinsContainer" class="absolute inset-0"></div>
-              </div>
-
-              <div class="absolute bottom-3 left-3 text-[11px] text-cyan-200/70 bg-navy-950/80 px-3 py-1.5 rounded-lg border border-white/10">
-                <i class="fa-solid fa-hand-pointer mr-1 text-cyanGlow"></i> Click any glowing pin to inspect live telemetry
+            <!-- Right Side: Real OpenStreetMap -->
+            <div class="lg:col-span-8 rounded-2xl bg-navy-950/80 border border-cyanGlow/25 relative p-2">
+              <div id="pa-real-map" role="application" aria-label="Interactive map of water reports in Karachi"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 text-[11px] text-cyan-100/70">
+                <span><i class="fa-solid fa-hand-pointer mr-1 text-cyanGlow"></i> Click map to pin a report location · Drag to explore</span>
+                <span id="pa-map-status">Loading real map…</span>
               </div>
             </div>
           </div>
@@ -1077,75 +1062,9 @@
     });
 
     /* =====================================================================
-       6. LIVE AREA MAP ZONES & INTERACTIVE PINS
+       6. LIVE MAP — initialized by paani-integration.js
        ===================================================================== */
-    const mapZones = [
-      { id: 1, name: 'Gulshan-e-Iqbal', flow: '92%', pressure: '52 PSI', valve: 'OPEN', status: 'OPTIMAL', color: '#00f2ff', x: 80, y: 65 },
-      { id: 2, name: 'Sector-4 Flow', flow: '94%', pressure: '55 PSI', valve: 'OPEN', status: 'OPTIMAL', color: '#00f59b', x: 185, y: 155 },
-      { id: 3, name: 'Reservoir A', flow: '88%', pressure: '49 PSI', valve: 'OPEN', status: 'STABLE', color: '#00f2ff', x: 315, y: 75 },
-      { id: 4, name: 'Sector-7 Pipeline', flow: '64%', pressure: '34 PSI', valve: 'AUTO', status: 'RESOLVED', color: '#ffb703', x: 380, y: 165 },
-      { id: 5, name: 'Clifton Block 2', flow: '81%', pressure: '46 PSI', valve: 'OPEN', status: 'STABLE', color: '#00f59b', x: 115, y: 275 },
-      { id: 6, name: 'Defence Phase 2', flow: '76%', pressure: '41 PSI', valve: 'OPEN', status: 'NORMAL', color: '#00f2ff', x: 340, y: 265 }
-    ];
-
-    const pinsContainer = document.getElementById('mapPinsContainer');
-    const zoneList = document.getElementById('mapZoneList');
-
-    function selectZone(zone) {
-      audioEngine.playSonarPing();
-      document.getElementById('detailName').textContent = zone.name;
-      document.getElementById('detailFlow').textContent = zone.flow;
-      document.getElementById('detailPressure').textContent = zone.pressure;
-      document.getElementById('detailValve').textContent = zone.valve;
-      const badge = document.getElementById('detailBadge');
-      badge.textContent = zone.status;
-      badge.style.color = zone.color;
-      badge.style.borderColor = zone.color + '66';
-    }
-
-    mapZones.forEach(z => {
-      // Create 3D Map Pin
-      const pin = document.createElement('div');
-      pin.className = 'map-pin';
-      pin.style.left = z.x + 'px';
-      pin.style.top = z.y + 'px';
-      pin.innerHTML = `
-        <div class="relative flex flex-col items-center">
-          <div class="w-4 h-4 rounded-full relative z-10 border-2 border-white shadow-lg" style="background:${z.color}; box-shadow:0 0 18px ${z.color};"></div>
-          <div class="pin-pulse absolute top-0 w-4 h-4 rounded-full" style="border:2px solid ${z.color};"></div>
-          <span class="mt-1 px-2 py-0.5 rounded bg-navy-950/90 border border-white/20 text-[9px] font-bold text-white whitespace-nowrap">${z.name}</span>
-        </div>
-      `;
-      pin.addEventListener('click', () => selectZone(z));
-      pinsContainer.appendChild(pin);
-
-      // Create List Item
-      const item = document.createElement('div');
-      item.className = 'glass-card rounded-xl p-3 flex items-center justify-between cursor-pointer hover:border-cyanGlow sfx-btn';
-      item.innerHTML = `
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full" style="background:${z.color}; box-shadow:0 0 10px ${z.color};"></span>
-          <div>
-            <div class="text-xs font-bold text-white">${z.name}</div>
-            <div class="text-[10px] text-slate-400">Pressure: ${z.pressure}</div>
-          </div>
-        </div>
-        <span class="text-xs font-display font-bold" style="color:${z.color}">${z.flow}</span>
-      `;
-      item.addEventListener('click', () => selectZone(z));
-      zoneList.appendChild(item);
-    });
-
-    // Zoom Controls
-    let mapScale = 1;
-    const isoPlane = document.getElementById('isoMapPlane');
-    const applyMapTransform = () => {
-      isoPlane.style.transform = `rotateX(54deg) rotateZ(-36deg) scale(${mapScale})`;
-    };
-    document.getElementById('zoomInBtn').addEventListener('click', () => { mapScale = Math.min(1.4, mapScale + 0.15); applyMapTransform(); });
-    document.getElementById('zoomOutBtn').addEventListener('click', () => { mapScale = Math.max(0.75, mapScale - 0.15); applyMapTransform(); });
-    document.getElementById('zoomResetBtn').addEventListener('click', () => { mapScale = 1; applyMapTransform(); });
-
+    
     /* =====================================================================
        7. SCHEDULE & TANKER BOOKING
        ===================================================================== */
@@ -1318,5 +1237,6 @@
       drawBg();
     };
   </script>
-\n  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>\n  <script src="/config.js"></script>\n  <script src="/paani-integration.js"></script>\n</body>
+\n  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>\n  <script src="/config.js"></script>\n  <script src="/paani-integration.js"></script>\n</body>
 </html>
