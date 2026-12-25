@@ -1,5 +1,5 @@
 (() => {
-  const API = (window.PAANI_API_URL || `${location.protocol}//${location.hostname}:5000/api`).replace(/\/$/, '');
+  const API = (window.PAANI_API_URL || (['localhost','127.0.0.1'].includes(location.hostname) ? 'http://localhost:5000/api' : 'https://pani-alert-backend-eight.vercel.app/api')).replace(/\/$/, '');
   const TOKEN_KEY = 'paani_access_token';
   const USER_KEY = 'paani_user';
   let currentUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
@@ -189,7 +189,7 @@
     if(token()){try{const r=await api('/auth/me');currentUser=r.user;localStorage.setItem(USER_KEY,JSON.stringify(currentUser));refreshAccount();connectSocket();loadDashboard();loadAlerts();}catch(e){localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);currentUser=null;refreshAccount();}}
     else refreshAccount();
     const health=await fetch(`${API}/health`).then(r=>r.ok).catch(()=>false);
-    if(!health)toast('Backend not connected. Start backend on port 5000 and check MongoDB URI.',true);
+    if(!health)toast('Backend not reachable. Check the deployed API URL, Vercel deployment and backend environment variables.',true);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -4,38 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PAANI ALERT — Futuristic Water Management Platform</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/tailwind.generated.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <!-- Google Fonts: Inter & Space Grotesk -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Space Grotesk', 'sans-serif'],
-          },
-          colors: {
-            navy: {
-              950: '#040812',
-              900: '#070d1d',
-              800: '#0d1833',
-            },
-            cyanGlow: '#00f2ff',
-            aquaGlow: '#00b4d8',
-            emeraldGlow: '#00f59b',
-            amberGlow: '#ffb703',
-            dangerGlow: '#ff3b5c',
-          }
-        }
-      }
-    }
-  </script>
 
   <style>
     /* Global Aesthetics & Dark Navy Background */
@@ -904,8 +879,7 @@
       // Subtle hover tick
       playHoverTick() {
         if (!audioSettings.master || !audioSettings.clickSfx) return;
-        this.init();
-        if (!this.ctx) return;
+        if (!this.ctx || this.ctx.state !== 'running') return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
