@@ -54,7 +54,7 @@
       const result=await api(`/auth/${mode}`,{method:'POST',body:JSON.stringify(body)});
       localStorage.setItem(TOKEN_KEY,result.token);localStorage.setItem(USER_KEY,JSON.stringify(result.user));currentUser=result.user;
       $('pa-auth-modal').style.display='none';refreshAccount();toast(`Welcome ${result.user.name}! Account connected.`);
-      connectSocket();loadDashboard();loadAlerts();
+      connectSocket();loadDashboard();loadAlerts();loadIncidentMarkers();
     }catch(err){toast(err.message,true);}finally{btn.disabled=false;}};
     $('pa-logout').onclick=()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);currentUser=null;refreshAccount();toast('You have been signed out.');};
     setMode('login');refreshAccount();
@@ -103,14 +103,80 @@
       if(which===8){const r=await api('/tankers');p.innerHTML=`<b>TANKER OPERATOR QUEUE</b>${r.data.map(b=>`<div style="padding:10px 0;border-bottom:1px solid #24506a"><b>${esc(b.bookingId)} · ${b.capacityLiters} L</b><div>${esc(b.address)} · ${esc(b.status)}</div><select data-booking-id="${b._id}" style="margin-top:6px;background:#041322;color:white;padding:7px;border-radius:8px;border:1px solid #28516a"><option>${esc(b.status)}</option>${['Accepted','Dispatched','Delivered','Cancelled'].filter(x=>x!==b.status).map(x=>`<option>${x}</option>`).join('')}</select></div>`).join('')||'<p>No tanker requests.</p>'}`;p.querySelectorAll('[data-booking-id]').forEach(sel=>sel.onchange=async()=>{try{await api(`/tankers/${sel.dataset.bookingId}/status`,{method:'PATCH',body:JSON.stringify({status:sel.value})});toast('Booking status updated.');}catch(e){toast(e.message,true);}});}
     }catch(e){p.innerHTML=`<b style="color:#ff8195">Could not load feature</b><p>${esc(e.message)}</p>`;}
   }
+  let paMap=null, paSelectedMarker=null, paIncidentLayer=null;
+  const KARACHI_CENTER=[24.8607,67.0011];
+  function setMapStatus(message){const el=$('pa-map-status');if(el)el.textContent=message;}
+  function placeSelectedMarker(lat,lng,label='Selected report location'){
+    if(!paMap||!window.L)return;
+    if(paSelectedMarker)paSelectedMarker.remove();
+    paSelectedMarker=L.marker([lat,lng],{title:label,draggable:true}).addTo(paMap).bindPopup(esc(label)).openPopup();
+    paSelectedMarker.on('dragend',async()=>{
+      const point=paSelectedMarker.getLatLng();selectedCoords=[point.lng,point.lat];locationResolved=true;
+      try{resolvedAddress=await reverseGeocode(point.lat,point.lng);$('pa-report-address').value=resolvedAddress;}
+      catch(_){resolvedAddress=`Pinned location (${point.lat.toFixed(5)}, ${point.lng.toFixed(5)})`;$('pa-report-address').value=resolvedAddress;}
+    });
+  }
+  async function reverseGeocode(lat,lng){
+    const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
+    const response=await fetch(url,{headers:{'Accept-Language':'en'}});
+    if(!response.ok)throw new Error('Address lookup failed');
+    const row=await response.json();if(!row.display_name)throw new Error('Address not found for this pin.');
+    return row.display_name;
+  }
+  function initRealMap(){
+    const el=$('pa-real-map');if(!el||!window.L||paMap)return;
+    paMap=L.map(el,{zoomControl:true,scrollWheelZoom:true}).setView(KARACHI_CENTER,11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }).addTo(paMap);
+    paIncidentLayer=L.layerGroup().addTo(paMap);
+    paMap.on('click',async event=>{
+      const {lat,lng}=event.latlng;selectedCoords=[lng,lat];locationResolved=true;
+      placeSelectedMarker(lat,lng);setMapStatus('Pin selected · resolving address…');
+      try{resolvedAddress=await reverseGeocode(lat,lng);$('pa-report-address').value=resolvedAddress;setMapStatus('Location pinned and address filled');}
+      catch(_){resolvedAddress=`Pinned location (${lat.toFixed(5)}, ${lng.toFixed(5)})`;$('pa-report-address').value=resolvedAddress;setMapStatus('Pin selected · address unavailable');}
+    });
+    $('zoomInBtn')?.addEventListener('click',()=>paMap.zoomIn());
+    $('zoomOutBtn')?.addEventListener('click',()=>paMap.zoomOut());
+    $('zoomResetBtn')?.addEventListener('click',()=>paMap.setView(KARACHI_CENTER,11));
+    document.querySelectorAll('[data-target="map"]').forEach(btn=>btn.addEventListener('click',()=>setTimeout(()=>paMap?.invalidateSize(),300)));
+    setTimeout(()=>paMap.invalidateSize(),350);setMapStatus('Map ready · Karachi');loadIncidentMarkers();
+  }
+  async function loadIncidentMarkers(){
+    if(!paMap||!paIncidentLayer)return;
+    const list=$('mapZoneList');
+    if(!token()){setMapStatus('Sign in to view community water reports');if(list)list.innerHTML='<div style="padding:12px;color:#9dc5d5;font-size:12px">Sign in to view submitted water reports on the map.</div>';return;}
+    try{
+      const result=await api('/incidents?limit=100');paIncidentLayer.clearLayers();
+      if(list)list.innerHTML='';
+      (result.data||[]).forEach(item=>{
+        const coords=item.location?.coordinates;if(!Array.isArray(coords)||coords.length!==2||!coords.every(Number.isFinite))return;
+        const [lng,lat]=coords;
+        const color=item.severity==='critical'||item.severity==='high'?'#ff4d6d':item.severity==='moderate'?'#ffbf47':'#00e5ff';
+        const marker=L.circleMarker([lat,lng],{radius:8,color:'#ffffff',weight:2,fillColor:color,fillOpacity:.95});
+        marker.bindPopup(`<strong>${esc(item.title)}</strong><br><span>${esc(item.category?.replaceAll('_',' '))}</span><br><span>Status: ${esc(item.status)}</span><br><span>Severity: ${esc(item.severity)}</span><br><small>${esc(item.address)}</small>`).addTo(paIncidentLayer);
+        if(list){
+          const row=document.createElement('button');row.type='button';row.style.cssText='width:100%;text-align:left;padding:11px;border:1px solid #00eaff44;border-radius:12px;background:#071b2e;color:#e8fcff;margin-bottom:8px;cursor:pointer';
+          row.innerHTML=`<b style="color:${color}">${esc(item.severity?.toUpperCase())}</b><div style="font-weight:700;margin-top:3px">${esc(item.title)}</div><small style="color:#9dc5d5">${esc(item.address)}</small>`;
+          row.onclick=()=>{paMap.setView([lat,lng],16);marker.openPopup();};list.append(row);
+        }
+      });
+      setMapStatus(`${(result.data||[]).length} community reports loaded`);
+      if(list&&!list.children.length)list.innerHTML='<div style="padding:12px;color:#9dc5d5;font-size:12px">No submitted reports yet. Pin a location and submit the first report.</div>';
+    }catch(error){setMapStatus('Could not load reports · '+error.message);}
+  }
   async function geocode(query){
-    const url=`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query+', Karachi, Pakistan')}`;
-    const rows=await fetch(url,{headers:{'Accept-Language':'en'}}).then(r=>r.json());
-    if(!rows.length)throw new Error('Location not found. Try a nearby landmark or enter coordinates manually.');
-    selectedCoords=[Number(rows[0].lon),Number(rows[0].lat)];locationResolved=true;resolvedAddress=rows[0].display_name;return rows[0].display_name;
+    const response=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query+', Karachi, Pakistan')}`,{headers:{'Accept-Language':'en'}});
+    if(!response.ok)throw new Error('Map search is temporarily unavailable. Try again.');
+    const rows=await response.json();if(!rows.length)throw new Error('Location not found. Try a nearby landmark or enter coordinates manually.');
+    const lat=Number(rows[0].lat),lng=Number(rows[0].lon);
+    selectedCoords=[lng,lat];locationResolved=true;resolvedAddress=rows[0].display_name;
+    if(paMap){paMap.setView([lat,lng],16);placeSelectedMarker(lat,lng,resolvedAddress);}
+    return resolvedAddress;
   }
   function addReportAndMapSearch(){
     const map=$('page-map');if(!map)return;
+    initRealMap();
     const box=document.createElement('div');box.style.cssText='margin:18px 0;padding:18px;background:#061b2ddd;border:1px solid #00eaff66;border-radius:18px;color:#e8fcff;font:13px system-ui';
     box.innerHTML=`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px"><div><b style="color:#00eaff">REPORT A WATER ISSUE</b><p style="color:#91b7c9;margin-top:4px">Search an address or enter it manually. Location coordinates are saved with the report.</p></div><button id="pa-use-location" style="padding:9px 12px;background:#0a5261;color:white;border:0;border-radius:9px">USE MY LOCATION</button></div>
     <div style="display:flex;gap:8px;margin:12px 0"><input id="pa-location-search" placeholder="Search area / street / landmark" style="min-width:0;flex:1;padding:11px;background:#041322;color:white;border:1px solid #2a536c;border-radius:9px"><button id="pa-location-find" style="background:#00d9e8;color:#001827;border:0;border-radius:9px;padding:0 14px;font-weight:800">SEARCH</button></div>
@@ -122,13 +188,13 @@
     <textarea id="pa-report-description" required placeholder="Describe the problem…" style="grid-column:1/-1;min-height:75px;padding:11px;background:#041322;color:white;border:1px solid #2a536c;border-radius:9px"></textarea>
     <button style="grid-column:1/-1;padding:13px;background:#00d9e8;color:#001827;border:0;border-radius:10px;font-weight:900">SUBMIT WATER REPORT</button></form>`;
     map.append(box);
-    $('pa-location-find').onclick=async()=>{try{const q=$('pa-location-search').value.trim();if(!q)throw new Error('Enter a location to search.');$('pa-report-address').value=await geocode(q);toast('Location found and coordinates selected.');}catch(e){toast(e.message,true);}};
-    $('pa-use-location').onclick=()=>{if(!navigator.geolocation)return toast('Geolocation is not supported.',true);navigator.geolocation.getCurrentPosition(pos=>{selectedCoords=[pos.coords.longitude,pos.coords.latitude];locationResolved=true;resolvedAddress=`Pinned location (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;$('pa-report-address').value=resolvedAddress;toast('Your current location was selected.');},()=>toast('Location permission was not granted.',true),{enableHighAccuracy:true,timeout:12000});};
+    $('pa-location-find').onclick=async()=>{try{const q=$('pa-location-search').value.trim();if(!q)throw new Error('Enter a location to search.');$('pa-report-address').value=await geocode(q);toast('Location found and pinned on the live map.');setMapStatus('Search result pinned');}catch(e){toast(e.message,true);}};
+    $('pa-use-location').onclick=()=>{if(!navigator.geolocation)return toast('Geolocation is not supported.',true);navigator.geolocation.getCurrentPosition(pos=>{selectedCoords=[pos.coords.longitude,pos.coords.latitude];locationResolved=true;resolvedAddress=`Pinned location (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`;$('pa-report-address').value=resolvedAddress;if(paMap){paMap.setView([pos.coords.latitude,pos.coords.longitude],17);placeSelectedMarker(pos.coords.latitude,pos.coords.longitude,'Your current location');}toast('Your current location was selected and pinned.');setMapStatus('Your current location pinned');},()=>toast('Location permission was not granted.',true),{enableHighAccuracy:true,timeout:12000});};
     $('pa-report-form').onsubmit=async e=>{e.preventDefault();if(!requireAuth())return;const address=$('pa-report-address').value.trim();try{
       if(!address)throw new Error('Please enter an address.');
       if(!locationResolved || resolvedAddress !== address){await geocode(address);}
       const result=await api('/incidents',{method:'POST',body:JSON.stringify({title:$('pa-report-title').value,description:$('pa-report-description').value,category:$('pa-report-category').value,severity:$('pa-report-severity').value,address,coordinates:selectedCoords})});
-      toast(`Report submitted: ${result.data.incidentId}`);e.target.reset();
+      toast(`Report submitted: ${result.data.incidentId}`);e.target.reset();locationResolved=false;resolvedAddress='';loadIncidentMarkers();
     }catch(err){toast(err.message,true);}};
   }
   function connectSocket(){
@@ -188,6 +254,7 @@
     authUI();addFeatureDock();addReportAndMapSearch();addScheduleAddress();interceptBooking();interceptEmergency();
     if(token()){try{const r=await api('/auth/me');currentUser=r.user;localStorage.setItem(USER_KEY,JSON.stringify(currentUser));refreshAccount();connectSocket();loadDashboard();loadAlerts();}catch(e){localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);currentUser=null;refreshAccount();}}
     else refreshAccount();
+    initRealMap();
     const health=await fetch(`${API}/health`).then(r=>r.ok).catch(()=>false);
     if(!health)toast('Backend not reachable. Check the deployed API URL, Vercel deployment and backend environment variables.',true);
   }
