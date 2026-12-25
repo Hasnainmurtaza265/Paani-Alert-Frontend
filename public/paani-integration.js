@@ -103,7 +103,7 @@
       if(which===8){const r=await api('/tankers');p.innerHTML=`<b>TANKER OPERATOR QUEUE</b>${r.data.map(b=>`<div style="padding:10px 0;border-bottom:1px solid #24506a"><b>${esc(b.bookingId)} · ${b.capacityLiters} L</b><div>${esc(b.address)} · ${esc(b.status)}</div><select data-booking-id="${b._id}" style="margin-top:6px;background:#041322;color:white;padding:7px;border-radius:8px;border:1px solid #28516a"><option>${esc(b.status)}</option>${['Accepted','Dispatched','Delivered','Cancelled'].filter(x=>x!==b.status).map(x=>`<option>${x}</option>`).join('')}</select></div>`).join('')||'<p>No tanker requests.</p>'}`;p.querySelectorAll('[data-booking-id]').forEach(sel=>sel.onchange=async()=>{try{await api(`/tankers/${sel.dataset.bookingId}/status`,{method:'PATCH',body:JSON.stringify({status:sel.value})});toast('Booking status updated.');}catch(e){toast(e.message,true);}});}
     }catch(e){p.innerHTML=`<b style="color:#ff8195">Could not load feature</b><p>${esc(e.message)}</p>`;}
   }
-  let paMap=null, paSelectedMarker=null, paIncidentLayer=null;
+  let paMap=null, paSelectedMarker=null, paIncidentLayer=null, paMapRefreshTimer=null;
   const KARACHI_CENTER=[24.8607,67.0011];
   function setMapStatus(message){const el=$('pa-map-status');if(el)el.textContent=message;}
   function placeSelectedMarker(lat,lng,label='Selected report location'){
@@ -141,6 +141,7 @@
     $('zoomResetBtn')?.addEventListener('click',()=>paMap.setView(KARACHI_CENTER,11));
     document.querySelectorAll('[data-target="map"]').forEach(btn=>btn.addEventListener('click',()=>setTimeout(()=>paMap?.invalidateSize(),300)));
     setTimeout(()=>paMap.invalidateSize(),350);setMapStatus('Map ready · Karachi');loadIncidentMarkers();
+    if(!paMapRefreshTimer)paMapRefreshTimer=setInterval(()=>loadIncidentMarkers(),30000);
   }
   async function loadIncidentMarkers(){
     if(!paMap||!paIncidentLayer)return;
@@ -203,7 +204,9 @@
     window._paaniSocket=socket;
     socket.on('connect',()=>{if(currentUser){socket.emit('join:user',currentUser.id);socket.emit('join:role',currentUser.role);}});
     socket.on('alert:new',a=>toast(a.message,a.active));
-    socket.on('incident:status_updated',a=>toast(`${a.incidentId}: status changed to ${a.newStatus}`));
+    socket.on('incident:new',incident=>{loadIncidentMarkers();toast(`New water report: ${incident.title}`);});
+    socket.on('incident:updated',()=>loadIncidentMarkers());
+    socket.on('incident:status_updated',a=>{toast(`${a.incidentId}: status changed to ${a.newStatus}`);loadIncidentMarkers();});
     socket.on('booking:updated',b=>toast(`Tanker booking ${b.bookingId}: ${b.status}`));
   }
   function addScheduleAddress(){
