@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAANI ALERT — Futuristic Water Management Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Space Grotesk -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#040812',
+              900: '#070d1d',
+              800: '#0d1833',
+            },
+            cyanGlow: '#00f2ff',
+            aquaGlow: '#00b4d8',
+            emeraldGlow: '#00f59b',
+            amberGlow: '#ffb703',
+            dangerGlow: '#ff3b5c',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Global Aesthetics & Dark Navy Background */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 15% 20%, #0b1b3a 0%, #050a16 45%, #02050c 100%);
+      color: #e2f1ff;
+      overflow-x: hidden;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Ambient 3D Grid Floor */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(0, 242, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 255, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+      mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 80%);
+    }
+
+    /* Glassmorphism Cards with 3D Tilt */
+    .glass-card {
+      background: linear-gradient(135deg, rgba(16, 33, 66, 0.65) 0%, rgba(7, 15, 34, 0.8) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(0, 242, 255, 0.22);
+      box-shadow: 
+        0 18px 40px -12px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 24px rgba(0, 242, 255, 0.06);
+      transform-style: preserve-3d;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(0, 242, 255, 0.55);
+      box-shadow: 
+        0 24px 50px -12px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 0 36px rgba(0, 242, 255, 0.18);
+    }
+
+    /* Neon Glowing Buttons */
+    .btn-neon {
+      background: linear-gradient(90deg, #00c6ff 0%, #00f2ff 100%);
+      color: #030a18;
+      box-shadow: 0 0 20px rgba(0, 242, 255, 0.45), inset 0 1px 0 rgba(255,255,255,0.6);
+      transition: all 0.25s ease;
+    }
+    .btn-neon:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 32px rgba(0, 242, 255, 0.75);
+    }
+    .btn-neon:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-danger-neon {
+      background: linear-gradient(90deg, #ff2a55 0%, #ff5c7c 100%);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(255, 59, 92, 0.55);
+    }
+
+    .btn-outline-neon {
+      background: rgba(0, 242, 255, 0.06);
+      border: 1px solid rgba(0, 242, 255, 0.4);
+      color: #9beeff;
+      transition: all 0.25s ease;
+    }
+    .btn-outline-neon:hover {
+      background: rgba(0, 242, 255, 0.16);
+      border-color: #00f2ff;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(0, 242, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    /* 3D Page Transitions */
+    .page-stage {
+      perspective: 1600px;
+      position: relative;
+      z-index: 10;
+    }
+    .page-view {
+      display: none;
+      opacity: 0;
+      transform: rotateY(-12deg) translateZ(-60px) scale(0.96);
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .page-view.active {
+      display: block;
+      animation: pageEnter3D 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pageEnter3D {
+      0% { opacity: 0; transform: perspective(1400px) rotateX(6deg) translateY(26px) scale(0.97); }
+      100% { opacity: 1; transform: perspective(1400px) rotateX(0deg) translateY(0px) scale(1); }
+    }
+
+    /* Floating Navigation Bar */
+    .nav-pill {
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    .nav-pill.active {
+      background: linear-gradient(135deg, rgba(0, 242, 255, 0.25), rgba(0, 140, 255, 0.15));
+      color: #00f2ff;
+      border-color: rgba(0, 242, 255, 0.65);
+      box-shadow: 0 0 18px rgba(0, 242, 255, 0.35);
+    }
+
+    /* Floating Text Glow */
+    .text-glow { text-shadow: 0 0 18px rgba(0, 242, 255, 0.65); }
+    .text-glow-danger { text-shadow: 0 0 18px rgba(255, 59, 92, 0.8); }
+
+    /* Emergency Pulse Overlay */
+    @keyframes alertFlash {
+      0%, 100% { box-shadow: inset 0 0 0px rgba(255, 59, 92, 0); }
+      50% { box-shadow: inset 0 0 120px rgba(255, 59, 92, 0.45); }
+    }
+    body.alert-active {
+      animation: alertFlash 1s infinite;
+    }
+
+    /* 3D Isometric Map Styling */
+    .iso-map-wrapper {
+      perspective: 1200px;
+      overflow: hidden;
+    }
+    .iso-map-plane {
+      transform: rotateX(54deg) rotateZ(-36deg) scale(1);
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      background:
+        linear-gradient(rgba(0, 242, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 255, 0.14) 1px, transparent 1px),
+        radial-gradient(circle at center, rgba(0, 180, 216, 0.16), rgba(4, 10, 24, 0.92));
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.85), inset 0 0 40px rgba(0, 242, 255, 0.18);
+    }
+    .iso-building {
+      position: absolute;
+      background: linear-gradient(145deg, rgba(0, 242, 255, 0.25), rgba(10, 28, 60, 0.9));
+      border: 1px solid rgba(0, 242, 255, 0.4);
+      transform: translateZ(20px);
+      box-shadow: -8px 12px 18px rgba(0,0,0,0.65);
+    }
+    .pipe-flow {
+      stroke-dasharray: 12 10;
+      animation: pipeDash 1.4s linear infinite;
+    }
+    @keyframes pipeDash {
+      to { stroke-dashoffset: -44; }
+    }
+    .map-pin {
+      position: absolute;
+      transform: translateZ(42px) rotateZ(36deg) rotateX(-54deg);
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+    .map-pin:hover {
+      transform: translateZ(56px) rotateZ(36deg) rotateX(-54deg) scale(1.18);
+    }
+    .pin-pulse {
+      animation: pinRing 2s infinite;
+    }
+    @keyframes pinRing {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(2.6); opacity: 0; }
+    }
+
+    /* 3D Cylindrical Glass Reservoir Gauge */
+    .cylinder-glass {
+      position: relative;
+      width: 112px;
+      height: 215px;
+      border-radius: 56px / 22px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(0,242,255,0.04) 28%, rgba(0,0,0,0.35) 75%, rgba(255,255,255,0.18) 100%);
+      border: 1.5px solid rgba(0, 242, 255, 0.45);
+      box-shadow: inset 0 0 28px rgba(0, 242, 255, 0.16), 0 18px 36px rgba(0,0,0,0.7);
+      overflow: hidden;
+    }
+    .cylinder-liquid {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(180deg, rgba(0, 242, 255, 0.92) 0%, rgba(0, 114, 255, 0.85) 100%);
+      box-shadow: 0 0 28px rgba(0, 242, 255, 0.65);
+      transition: height 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cylinder-liquid::before {
+      content: '';
+      position: absolute;
+      top: -10px;
+      left: 0;
+      right: 0;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #b8fbff 0%, #00f2ff 60%, #008cff 100%);
+      box-shadow: 0 0 16px #00f2ff;
+    }
+    .bubble {
+      position: absolute;
+      bottom: 0;
+      background: rgba(255,255,255,0.55);
+      border-radius: 50%;
+      animation: riseBubble linear infinite;
+    }
+    @keyframes riseBubble {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      30% { opacity: 0.9; }
+      100% { transform: translateY(-160px) scale(1.2); opacity: 0; }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(7, 15, 34, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 242, 255, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 242, 255, 0.65); }
+
+    /* Ripple burst on booking */
+    @keyframes rippleExpand {
+      0% { transform: scale(0.2); opacity: 0.95; }
+      100% { transform: scale(4); opacity: 0; }
+    }
+    .ripple-ring {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 50%;
+      border: 3px solid #00f2ff;
+      pointer-events: none;
+      z-index: 90;
+      animation: rippleExpand 1.1s ease-out forwards;
+    }
+
+    /* Toggle Switch */
+    .toggle-track {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      position: relative;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .toggle-track.on {
+      background: linear-gradient(90deg, #00b4d8, #00f2ff);
+      border-color: #00f2ff;
+      box-shadow: 0 0 14px rgba(0, 242, 255, 0.55);
+    }
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .toggle-track.on .toggle-thumb { transform: translateX(22px); }
+
+    /* Equalizer bars */
+    .eq-bar {
+      width: 6px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #00f2ff 0%, #0072ff 100%);
+      transition: height 0.12s ease;
+      box-shadow: 0 0 8px rgba(0, 242, 255, 0.5);
+    }
+  </style>
+</head>
+<body class="selection:bg-cyanGlow/30 selection:text-white">
+  <!-- Ambient Background Canvas (Floating 3D Water Droplets & Ripples) -->
+  <canvas id="bgCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <div class="bg-grid"></div>
+
+  <!-- App Container -->
+  <div class="relative z-10 min-h-screen flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+    
+    <!-- Top Header & Floating 3D Neon Nav -->
+    <header class="pt-5 pb-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer sfx-btn" onclick="switchPage('home')">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyanGlow/30 to-blue-600/30 border border-cyanGlow/50 flex items-center justify-center shadow-[0_0_20px_rgba(0,242,255,0.35)]">
+          <i class="fa-solid fa-droplet text-cyanGlow text-xl animate-pulse"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg tracking-wider text-white flex items-center gap-2">
+            PAANI ALERT
+            <span class="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-cyanGlow/15 text-cyanGlow border border-cyanGlow/40">v2.5 3D</span>
+          </h1>
+          <p class="text-[11px] text-cyan-200/70 tracking-wide">Karachi Smart Water Ecosystem</p>
+        </div>
+      </div>
+
+      <!-- Floating Navigation Pills -->
+      <nav class="glass-card rounded-2xl p-1.5 flex flex-wrap justify-center gap-1.5">
+        <button data-target="home" class="nav-pill active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-transparent flex items-center gap-2 sfx-btn">
+          <i class="fa-solid fa-globe"></i> <span>Home</span>
+        </button>
+        <button data-target="map" class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-transparent text-slate-300 hover:text-white flex items-center gap-2 sfx-btn">
+          <i class="fa-solid fa-map-location-dot"></i> <span>Live Map</span>
+        </button>
+        <button data-target="schedule" class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-transparent text-slate-300 hover:text-white flex items-center gap-2 sfx-btn">
+          <i class="fa-solid fa-truck-droplet"></i> <span>Schedule & Tanker</span>
+        </button>
+        <button data-target="alerts" class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-transparent text-slate-300 hover:text-white flex items-center gap-2 sfx-btn">
+          <i class="fa-solid fa-volume-high"></i> <span>Alerts & Audio</span>
+        </button>
+      </nav>
+
+      <!-- Global Audio Mute / Live Indicator -->
+      <div class="flex items-center gap-2.5">
+        <button id="globalAudioBtn" class="glass-card px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 text-cyanGlow border-cyanGlow/40 sfx-btn" title="Toggle Global Sound Effects">
+          <i id="globalAudioIcon" class="fa-solid fa-wave-square"></i>
+          <span id="globalAudioLabel">SFX: ON</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-emeraldGlow/10 border border-emeraldGlow/30 text-emeraldGlow text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emeraldGlow animate-ping"></span>
+          ONLINE
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3D Stage -->
+    <main class="page-stage flex-1 mt-4">
+
+      <!-- ==================== PAGE 1: HOME / DASHBOARD ==================== -->
+      <section id="page-home" class="page-view active space-y-6">
+        <div class="glass-card rounded-3xl p-6 sm:p-10 tilt-card overflow-hidden relative">
+          <!-- Subtle Corner Radial Glow -->
+          <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-cyanGlow/15 blur-3xl pointer-events-none"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <!-- Hero Text -->
+            <div class="lg:col-span-6 space-y-6 relative z-10">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyanGlow/10 border border-cyanGlow/35 text-cyanGlow text-xs font-semibold tracking-wider uppercase">
+                <i class="fa-solid fa-satellite-dish animate-pulse"></i>
+                Real-Time Telemetry Active
+              </div>
+
+              <div>
+                <h2 class="font-display font-bold text-4xl sm:text-6xl tracking-tight text-white text-glow leading-none">
+                  PAANI <span class="text-cyanGlow">ALERT</span>
+                </h2>
+                <p class="mt-3 text-base sm:text-lg text-cyan-100/80 font-light">
+                  Real-Time Water Intelligence, Pipeline Monitoring & Rapid Tanker Delivery
+                </p>
+              </div>
+
+              <!-- Hero Action Buttons -->
+              <div class="flex flex-wrap gap-3 pt-2">
+                <button id="activateAlertBtn" class="btn-neon px-6 py-3.5 rounded-xl font-bold text-sm tracking-wide flex items-center gap-2.5 sfx-btn">
+                  <i class="fa-solid fa-bell text-base"></i>
+                  <span id="alertBtnText">ACTIVATE ALERT</span>
+                </button>
+                <button onclick="switchPage('map')" class="btn-outline-neon px-6 py-3.5 rounded-xl font-semibold text-sm tracking-wide flex items-center gap-2.5 sfx-btn">
+                  <i class="fa-solid fa-location-crosshairs"></i>
+                  EXPLORE WATER MAP
+                </button>
+              </div>
+
+              <!-- Mini Live Metrics Row -->
+              <div class="flex flex-wrap items-center gap-6 pt-3 text-xs text-cyan-100/70">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-shield-halved text-emeraldGlow"></i>
+                  <span>6 Zones Synced</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-gauge-high text-cyanGlow"></i>
+                  <span>Avg Pressure: <strong class="text-white">48 PSI</strong></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-droplet text-aquaGlow"></i>
+                  <span>Location: <strong class="text-white">Gulshan-e-Iqbal</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive 3D Water Globe Canvas -->
+            <div class="lg:col-span-6 relative flex items-center justify-center min-h-[300px] sm:min-h-[360px]">
+              <canvas id="globeCanvas" class="w-full max-w-[380px] h-[340px] cursor-grab active:cursor-grabbing"></canvas>
+
+              <!-- Floating Stat Pill 1 -->
+              <div class="glass-card px-4 py-2.5 rounded-2xl absolute top-4 right-2 sm:right-6 border-cyanGlow/45 pointer-events-none animate-bounce" style="animation-duration: 4.5s;">
+                <div class="text-[10px] uppercase tracking-wider text-cyan-200/80">Global Reserve</div>
+                <div class="font-display font-bold text-xl text-cyanGlow text-glow">84%</div>
+              </div>
+
+              <!-- Floating Stat Pill 2 -->
+              <div class="glass-card px-4 py-2.5 rounded-2xl absolute bottom-6 left-2 sm:left-6 border-emeraldGlow/40 pointer-events-none animate-bounce" style="animation-duration: 5.5s;">
+                <div class="text-[10px] uppercase tracking-wider text-cyan-200/80">Flow Rate</div>
+                <div class="font-display font-bold text-xl text-emeraldGlow">4.2M L/S</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom 3D Glassmorphic Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Active Supply -->
+          <div class="glass-card rounded-2xl p-5 tilt-card flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-cyanGlow/15 border border-cyanGlow/40 flex items-center justify-center text-cyanGlow text-2xl shrink-0">
+              <i class="fa-solid fa-faucet-drip"></i>
+            </div>
+            <div>
+              <p class="text-xs uppercase tracking-wider text-cyan-200/70">Active Supply</p>
+              <h3 class="font-display font-bold text-2xl text-emeraldGlow mt-0.5">Normal</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Main conduit pressure optimal</p>
+            </div>
+          </div>
+
+          <!-- Next Schedule -->
+          <div class="glass-card rounded-2xl p-5 tilt-card flex items-center gap-4 cursor-pointer sfx-btn" onclick="switchPage('schedule')">
+            <div class="w-14 h-14 rounded-2xl bg-blue-500/15 border border-blue-400/40 flex items-center justify-center text-blue-300 text-2xl shrink-0">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <div>
+              <p class="text-xs uppercase tracking-wider text-cyan-200/70">Next Schedule</p>
+              <h3 id="homeNextTimer" class="font-display font-bold text-2xl text-white mt-0.5">2h 15m</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Click to view or book tanker</p>
+            </div>
+          </div>
+
+          <!-- Alert Status -->
+          <div id="homeAlertCard" class="glass-card rounded-2xl p-5 tilt-card flex items-center gap-4 transition-all">
+            <div id="homeAlertIconBox" class="w-14 h-14 rounded-2xl bg-emeraldGlow/15 border border-emeraldGlow/40 flex items-center justify-center text-emeraldGlow text-2xl shrink-0">
+              <i id="homeAlertIcon" class="fa-solid fa-shield-check"></i>
+            </div>
+            <div>
+              <p class="text-xs uppercase tracking-wider text-cyan-200/70">Alert Status</p>
+              <h3 id="homeAlertStatus" class="font-display font-bold text-2xl text-emeraldGlow mt-0.5">Safe</h3>
+              <p id="homeAlertSub" class="text-[11px] text-slate-400 mt-0.5">Zero critical leaks detected</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 2: LIVE AREA MAP ==================== -->
+      <section id="page-map" class="page-view space-y-5">
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <div class="flex items-center gap-2 text-cyanGlow text-xs font-semibold uppercase tracking-wider">
+                <span class="w-2 h-2 rounded-full bg-cyanGlow animate-ping"></span>
+                Live Supply & Pipeline Tracking
+              </div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">3D Isometric Area Map</h2>
+            </div>
+
+            <!-- Zoom Controls & Status Badge -->
+            <div class="flex items-center gap-3">
+              <div class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cyanGlow/10 border border-cyanGlow/35 text-cyanGlow text-xs font-semibold">
+                <i class="fa-solid fa-tower-broadcast animate-pulse"></i>
+                LIVE PIPELINE STATUS
+              </div>
+              <div class="glass-card rounded-xl p-1 flex items-center gap-1">
+                <button id="zoomInBtn" class="w-9 h-9 rounded-lg hover:bg-cyanGlow/20 text-cyanGlow flex items-center justify-center sfx-btn" title="Zoom In">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+                <button id="zoomOutBtn" class="w-9 h-9 rounded-lg hover:bg-cyanGlow/20 text-cyanGlow flex items-center justify-center sfx-btn" title="Zoom Out">
+                  <i class="fa-solid fa-minus"></i>
+                </button>
+                <button id="zoomResetBtn" class="w-9 h-9 rounded-lg hover:bg-cyanGlow/20 text-cyanGlow flex items-center justify-center sfx-btn" title="Reset View">
+                  <i class="fa-solid fa-rotate"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- Left Side Panel: Area Summary -->
+            <div class="lg:col-span-4 space-y-3 flex flex-col justify-between">
+              <div id="mapZoneList" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+                <!-- Populated by JS -->
+              </div>
+
+              <!-- Selected Pin Detail Card -->
+              <div id="pinDetailCard" class="glass-card rounded-2xl p-4 border-cyanGlow/50 mt-2">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <span id="detailBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emeraldGlow/15 text-emeraldGlow border border-emeraldGlow/30">OPTIMAL</span>
+                    <h4 id="detailName" class="font-display font-bold text-lg text-white mt-1.5">Gulshan-e-Iqbal</h4>
+                  </div>
+                  <i class="fa-solid fa-location-dot text-cyanGlow text-xl"></i>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+                  <div class="bg-navy-950/60 rounded-xl p-2 border border-white/5">
+                    <div class="text-[10px] text-slate-400">Flow</div>
+                    <div id="detailFlow" class="font-bold text-cyanGlow text-sm">92%</div>
+                  </div>
+                  <div class="bg-navy-950/60 rounded-xl p-2 border border-white/5">
+                    <div class="text-[10px] text-slate-400">Pressure</div>
+                    <div id="detailPressure" class="font-bold text-white text-sm">52 PSI</div>
+                  </div>
+                  <div class="bg-navy-950/60 rounded-xl p-2 border border-white/5">
+                    <div class="text-[10px] text-slate-400">Valve</div>
+                    <div id="detailValve" class="font-bold text-emeraldGlow text-sm">OPEN</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side: 3D Isometric City Grid -->
+            <div class="lg:col-span-8 iso-map-wrapper rounded-2xl bg-navy-950/80 border border-cyanGlow/25 relative min-h-[380px] sm:min-h-[440px] flex items-center justify-center">
+              <div id="isoMapPlane" class="iso-map-plane relative w-[460px] h-[360px] rounded-2xl border border-cyanGlow/40">
+                <!-- Animated SVG Pipelines -->
+                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 460 360">
+                  <path d="M 40 70 L 180 70 L 230 160 L 410 160" fill="none" stroke="rgba(0,242,255,0.22)" stroke-width="6" />
+                  <path d="M 40 70 L 180 70 L 230 160 L 410 160" fill="none" stroke="#00f2ff" stroke-width="2.5" class="pipe-flow" />
+
+                  <path d="M 100 300 L 180 210 L 320 210 L 380 290" fill="none" stroke="rgba(0,242,255,0.22)" stroke-width="6" />
+                  <path d="M 100 300 L 180 210 L 320 210 L 380 290" fill="none" stroke="#00f59b" stroke-width="2.5" class="pipe-flow" />
+
+                  <path d="M 180 70 L 180 210" fill="none" stroke="#00f2ff" stroke-width="2" class="pipe-flow" />
+                  <path d="M 320 75 L 320 210" fill="none" stroke="#ffb703" stroke-width="2" class="pipe-flow" />
+                </svg>
+
+                <!-- 3D Isometric Buildings -->
+                <div class="iso-building w-10 h-14 left-[95px] top-[95px] rounded-sm"></div>
+                <div class="iso-building w-12 h-10 left-[215px] top-[90px] rounded-sm"></div>
+                <div class="iso-building w-14 h-12 left-[245px] top-[235px] rounded-sm"></div>
+                <div class="iso-building w-9 h-9 left-[120px] top-[210px] rounded-sm"></div>
+                <div class="iso-building w-12 h-16 left-[345px] top-[85px] rounded-sm"></div>
+
+                <!-- Interactive Pins Container (Populated by JS) -->
+                <div id="mapPinsContainer" class="absolute inset-0"></div>
+              </div>
+
+              <div class="absolute bottom-3 left-3 text-[11px] text-cyan-200/70 bg-navy-950/80 px-3 py-1.5 rounded-lg border border-white/10">
+                <i class="fa-solid fa-hand-pointer mr-1 text-cyanGlow"></i> Click any glowing pin to inspect live telemetry
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 3: SCHEDULE & TANKER BOOKING ==================== -->
+      <section id="page-schedule" class="page-view space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left: Water Schedule Slots -->
+          <div class="lg:col-span-7 glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+            <div>
+              <div class="flex items-center gap-2 text-cyanGlow text-xs font-semibold uppercase tracking-wider">
+                <i class="fa-solid fa-calendar-check"></i>
+                Daily Supply Timeline
+              </div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Water Schedule & Slots</h2>
+
+              <div class="space-y-3 mt-5">
+                <!-- Slot 1 -->
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between border-cyanGlow/60 bg-cyanGlow/10 cursor-pointer sfx-btn" onclick="selectSlot(this, '08:00 AM - 10:00 AM')">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-3 h-3 rounded-full bg-emeraldGlow shadow-[0_0_12px_#00f59b]"></div>
+                    <div>
+                      <div class="font-display font-bold text-lg text-white">08:00 AM - 10:00 AM</div>
+                      <div class="text-xs text-cyan-100/70">Zone: Gulshan-e-Iqbal & Sector-4</div>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-bold bg-emeraldGlow/20 text-emeraldGlow border border-emeraldGlow/40">ACTIVE</span>
+                </div>
+
+                <!-- Slot 2 -->
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between cursor-pointer sfx-btn" onclick="selectSlot(this, '02:00 PM - 04:00 PM')">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-3 h-3 rounded-full bg-blue-400"></div>
+                    <div>
+                      <div class="font-display font-bold text-lg text-white">02:00 PM - 04:00 PM</div>
+                      <div class="text-xs text-cyan-100/70">Zone: Clifton & Defence Phase 2</div>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/40">RESERVED</span>
+                </div>
+
+                <!-- Slot 3 -->
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between cursor-pointer sfx-btn" onclick="selectSlot(this, '07:00 PM - 09:00 PM')">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-3 h-3 rounded-full bg-cyanGlow animate-pulse"></div>
+                    <div>
+                      <div class="font-display font-bold text-lg text-white">07:00 PM - 09:00 PM</div>
+                      <div class="text-xs text-cyan-100/70">Zone: Sector-7 & Reservoir A</div>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40">BOOKING OPEN</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Countdown Banner -->
+            <div class="rounded-2xl bg-navy-950/70 border border-cyanGlow/30 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-stopwatch text-cyanGlow text-2xl animate-pulse"></i>
+                <span class="text-sm text-cyan-100/80">Next Supply Arrival:</span>
+              </div>
+              <div id="liveCountdown" class="font-display font-bold text-2xl sm:text-3xl tracking-widest text-cyanGlow text-glow">
+                01:42:09
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Express Tanker Booking -->
+          <div class="lg:col-span-5 glass-card rounded-3xl p-6 tilt-card flex flex-col justify-between">
+            <div>
+              <div class="text-center">
+                <span class="text-xs font-bold tracking-widest uppercase text-cyanGlow">Express Tanker Booking</span>
+                <!-- Animated Glowing Water Tanker Icon -->
+                <div class="my-5 flex justify-center">
+                  <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-cyanGlow/25 to-blue-600/20 border border-cyanGlow/50 flex items-center justify-center shadow-[0_0_30px_rgba(0,242,255,0.35)]">
+                    <i class="fa-solid fa-truck-droplet text-cyanGlow text-5xl animate-bounce" style="animation-duration: 3s;"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Capacity Pills -->
+              <div class="space-y-2.5">
+                <label class="text-xs uppercase tracking-wider text-cyan-200/80 font-semibold">Select Capacity</label>
+                <div class="grid grid-cols-3 gap-2.5" id="capacityGroup">
+                  <button data-cap="1000L" data-price="PKR 1,800" data-eta="25 MINS" class="cap-btn glass-card py-2.5 rounded-xl font-bold text-sm text-slate-300 border-white/15 sfx-btn">1000L</button>
+                  <button data-cap="2500L" data-price="PKR 3,200" data-eta="35 MINS" class="cap-btn active glass-card py-2.5 rounded-xl font-bold text-sm text-cyanGlow border-cyanGlow bg-cyanGlow/15 shadow-[0_0_16px_rgba(0,242,255,0.35)] sfx-btn">2500L</button>
+                  <button data-cap="5000L" data-price="PKR 5,500" data-eta="50 MINS" class="cap-btn glass-card py-2.5 rounded-xl font-bold text-sm text-slate-300 border-white/15 sfx-btn">5000L</button>
+                </div>
+              </div>
+
+              <!-- Dynamic Summary -->
+              <div class="grid grid-cols-2 gap-3 my-5">
+                <div class="bg-navy-950/65 rounded-2xl p-3 border border-white/10">
+                  <div class="text-[11px] text-slate-400">Delivery ETA</div>
+                  <div id="tankerEta" class="font-display font-bold text-xl text-white mt-0.5">35 MINS</div>
+                </div>
+                <div class="bg-navy-950/65 rounded-2xl p-3 border border-white/10">
+                  <div class="text-[11px] text-slate-400">Est. Cost</div>
+                  <div id="tankerPrice" class="font-display font-bold text-xl text-emeraldGlow mt-0.5">PKR 3,200</div>
+                </div>
+              </div>
+            </div>
+
+            <button id="confirmBookingBtn" class="btn-neon w-full py-4 rounded-2xl font-display font-bold text-base tracking-wider flex items-center justify-center gap-2 sfx-btn">
+              <i class="fa-solid fa-check-double"></i>
+              CONFIRM BOOKING
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 4: ALERTS & AUDIO SETTINGS ==================== -->
+      <section id="page-alerts" class="page-view space-y-6">
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-cyanGlow">System Telemetry & Procedural Audio</div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">Alerts, Reservoirs & Audio Controls</h2>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-full bg-emeraldGlow/15 border border-emeraldGlow/35 text-emeraldGlow text-xs font-bold flex items-center gap-2 w-fit">
+              <i class="fa-solid fa-microchip"></i>
+              SENSORS: ONLINE
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <!-- Left: Two 3D Cylindrical Glass Water Reservoir Gauges -->
+            <div class="lg:col-span-5 flex flex-wrap justify-center gap-8 sm:gap-12 py-2">
+              <!-- Reservoir 1 -->
+              <div class="flex flex-col items-center">
+                <div class="cylinder-glass">
+                  <div id="resLiquid1" class="cylinder-liquid" style="height: 78%;">
+                    <div class="bubble w-2 h-2 left-4" style="animation-duration: 2.8s;"></div>
+                    <div class="bubble w-3 h-3 left-14" style="animation-duration: 3.6s; animation-delay: 0.7s;"></div>
+                    <div class="bubble w-1.5 h-1.5 right-6" style="animation-duration: 2.2s; animation-delay: 1.2s;"></div>
+                  </div>
+                </div>
+                <div class="mt-4 text-center">
+                  <div class="font-display font-bold text-lg text-cyanGlow">RESERVOIR 1: <span id="resVal1">78%</span></div>
+                  <div class="text-xs text-slate-400">Main Gulshan Tank</div>
+                </div>
+              </div>
+
+              <!-- Reservoir 2 -->
+              <div class="flex flex-col items-center">
+                <div class="cylinder-glass">
+                  <div id="resLiquid2" class="cylinder-liquid" style="height: 46%; background: linear-gradient(180deg, rgba(0,245,155,0.9) 0%, rgba(0,180,216,0.85) 100%);">
+                    <div class="bubble w-2.5 h-2.5 left-8" style="animation-duration: 3.1s;"></div>
+                    <div class="bubble w-1.5 h-1.5 right-5" style="animation-duration: 2.4s; animation-delay: 0.5s;"></div>
+                  </div>
+                </div>
+                <div class="mt-4 text-center">
+                  <div class="font-display font-bold text-lg text-emeraldGlow">RESERVOIR 2: <span id="resVal2">46%</span></div>
+                  <div class="text-xs text-slate-400">Clifton Reserve</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Web Audio API Control Panel & Visualizer -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Equalizer Waveform Visualizer -->
+              <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-4 border-cyanGlow/35">
+                <div>
+                  <div class="text-xs font-semibold text-cyanGlow uppercase">Live Audio Engine</div>
+                  <div class="text-[11px] text-slate-400">Procedural Web Audio API Synthesizer</div>
+                </div>
+                <div id="eqContainer" class="flex items-end gap-1.5 h-10">
+                  <!-- Bars created by JS -->
+                </div>
+              </div>
+
+              <!-- Toggle Switches -->
+              <div class="space-y-3">
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-dangerGlow text-lg"></i>
+                    <div>
+                      <div class="text-sm font-semibold text-white">Critical Level Audio Alert</div>
+                      <div class="text-[11px] text-slate-400">Emergency siren on leak/low water</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button onclick="audioEngine.playAlertSiren(); pulseVisualizer(1.8)" class="text-[11px] px-2.5 py-1 rounded-lg bg-dangerGlow/20 text-dangerGlow border border-dangerGlow/40 hover:bg-dangerGlow/30">TEST</button>
+                    <div class="toggle-track on" data-sfx="criticalAlert" onclick="toggleAudioSetting(this)"><div class="toggle-thumb"></div></div>
+                  </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-volume-high text-cyanGlow text-lg"></i>
+                    <div>
+                      <div class="text-sm font-semibold text-white">Supply Arrival Sound</div>
+                      <div class="text-[11px] text-slate-400">Harmonic chime when water arrives</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button onclick="audioEngine.playSuccessChord(); pulseVisualizer(1.5)" class="text-[11px] px-2.5 py-1 rounded-lg bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40 hover:bg-cyanGlow/30">TEST</button>
+                    <div class="toggle-track on" data-sfx="supplyArrival" onclick="toggleAudioSetting(this)"><div class="toggle-thumb"></div></div>
+                  </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-wave-square text-amberGlow text-lg"></i>
+                    <div>
+                      <div class="text-sm font-semibold text-white">Pressure Drop Chime</div>
+                      <div class="text-[11px] text-slate-400">Sonar ping on map telemetry</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button onclick="audioEngine.playSonarPing(); pulseVisualizer(1.3)" class="text-[11px] px-2.5 py-1 rounded-lg bg-amberGlow/20 text-amberGlow border border-amberGlow/40 hover:bg-amberGlow/30">TEST</button>
+                    <div class="toggle-track on" data-sfx="pressureDrop" onclick="toggleAudioSetting(this)"><div class="toggle-thumb"></div></div>
+                  </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-droplet text-aquaGlow text-lg"></i>
+                    <div>
+                      <div class="text-sm font-semibold text-white">Button Click SFX</div>
+                      <div class="text-[11px] text-slate-400">Futuristic water-drop UI bloop</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button onclick="audioEngine.playClickBloop(); pulseVisualizer(1.1)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/10 text-white border border-white/20 hover:bg-white/20">TEST</button>
+                    <div class="toggle-track on" data-sfx="clickSfx" onclick="toggleAudioSetting(this)"><div class="toggle-thumb"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Scrollable Alert Feed -->
+              <div class="glass-card rounded-2xl p-4 mt-2">
+                <div class="text-xs font-semibold uppercase tracking-wider text-cyan-200/80 mb-2.5">Live Alert Feed</div>
+                <div id="alertFeed" class="space-y-2 max-h-36 overflow-y-auto pr-1 text-xs">
+                  <div class="flex items-center justify-between p-2 rounded-xl bg-amberGlow/10 border border-amberGlow/25 text-amberGlow">
+                    <span><i class="fa-solid fa-triangle-exclamation mr-2"></i>Low Pressure Warning - Area 3</span>
+                    <span class="opacity-70">2m ago</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2 rounded-xl bg-emeraldGlow/10 border border-emeraldGlow/25 text-emeraldGlow">
+                    <span><i class="fa-solid fa-circle-check mr-2"></i>Supply Restored - Sector 12</span>
+                    <span class="opacity-70">18m ago</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2 rounded-xl bg-cyanGlow/10 border border-cyanGlow/25 text-cyanGlow">
+                    <span><i class="fa-solid fa-truck-droplet mr-2"></i>Tanker Dispatched - Gulshan Block 6</span>
+                    <span class="opacity-70">41m ago</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Futuristic Confirmation Modal -->
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="glass-card rounded-3xl p-7 max-w-md w-full text-center border-cyanGlow/60 shadow-[0_0_50px_rgba(0,242,255,0.3)] transform scale-95 transition-all">
+      <div class="w-16 h-16 mx-auto rounded-full bg-emeraldGlow/20 border border-emeraldGlow/60 flex items-center justify-center text-emeraldGlow text-3xl mb-4 shadow-[0_0_24px_rgba(0,245,155,0.5)]">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <h3 class="font-display font-bold text-2xl text-white">Tanker Dispatched!</h3>
+      <p id="modalMsg" class="text-sm text-cyan-100/80 mt-2">
+        Your 2500L express water tanker has been confirmed and is en route.
+      </p>
+      <div class="mt-4 p-3 rounded-xl bg-navy-950/70 border border-white/10 text-xs text-slate-300 flex justify-between">
+        <span>Tracking ID: <strong class="text-cyanGlow">#PA-8842</strong></span>
+        <span>ETA: <strong id="modalEta" class="text-emeraldGlow">35 MINS</strong></span>
+      </div>
+      <button onclick="closeModal()" class="btn-neon w-full mt-5 py-3 rounded-xl font-bold text-sm sfx-btn">
+        AWESOME, GOT IT
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. PROCEDURAL WEB AUDIO API SYNTHESIZER (ZERO EXTERNAL DEPENDENCIES)
+       ===================================================================== */
+    const audioSettings = {
+      master: true,
+      criticalAlert: true,
+      supplyArrival: true,
+      pressureDrop: true,
+      clickSfx: true
+    };
+
+    const audioEngine = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      // Crisp futuristic water-drop/bloop click sound
+      playClickBloop() {
+        if (!audioSettings.master || !audioSettings.clickSfx) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+        pulseVisualizer(0.8);
+      },
+      // Subtle hover tick
+      playHoverTick() {
+        if (!audioSettings.master || !audioSettings.clickSfx) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(900, now + 0.03);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      },
+      // Sonar ping for map pins
+      playSonarPing() {
+        if (!audioSettings.master || !audioSettings.pressureDrop) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1120, now);
+        osc.frequency.exponentialRampToValueAtTime(1080, now + 0.55);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.68);
+        pulseVisualizer(1.3);
+      },
+      // Emergency siren/alert chime
+      playAlertSiren() {
+        if (!audioSettings.master || !audioSettings.criticalAlert) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.linearRampToValueAtTime(880, now + 0.25);
+        osc.frequency.linearRampToValueAtTime(440, now + 0.5);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+        pulseVisualizer(1.9);
+      },
+      // Ascending harmonic chord for Tanker Booking confirmation
+      playSuccessChord() {
+        if (!audioSettings.master || !audioSettings.supplyArrival) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const start = now + idx * 0.08;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.14, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.48);
+        });
+        pulseVisualizer(1.6);
+      }
+    };
+
+    // Attach click & hover sounds to all buttons/nav items
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.sfx-btn, button').forEach(el => {
+        el.addEventListener('click', () => audioEngine.playClickBloop());
+        el.addEventListener('mouseenter', () => audioEngine.playHoverTick());
+      });
+    });
+
+    // Global audio toggle button
+    document.getElementById('globalAudioBtn').addEventListener('click', () => {
+      audioSettings.master = !audioSettings.master;
+      document.getElementById('globalAudioLabel').textContent = audioSettings.master ? 'SFX: ON' : 'SFX: OFF';
+      document.getElementById('globalAudioIcon').className = audioSettings.master ? 'fa-solid fa-wave-square' : 'fa-solid fa-volume-xmark';
+    });
+
+    function toggleAudioSetting(el) {
+      el.classList.toggle('on');
+      const key = el.dataset.sfx;
+      audioSettings[key] = el.classList.contains('on');
+      if (audioSettings[key]) audioEngine.playClickBloop();
+    }
+
+    /* =====================================================================
+       2. EQUALIZER VISUALIZER
+       ===================================================================== */
+    const eqContainer = document.getElementById('eqContainer');
+    const eqBars = [];
+    for (let i = 0; i < 12; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'eq-bar';
+      bar.style.height = '10px';
+      eqContainer.appendChild(bar);
+      eqBars.push(bar);
+    }
+    let eqEnergy = 0.25;
+    function pulseVisualizer(power = 1.2) { eqEnergy = Math.max(eqEnergy, power); }
+    setInterval(() => {
+      eqEnergy = Math.max(0.18, eqEnergy * 0.88);
+      eqBars.forEach(bar => {
+        const h = Math.min(38, Math.max(6, Math.random() * 26 * eqEnergy + 6));
+        bar.style.height = h + 'px';
+      });
+    }, 90);
+
+    /* =====================================================================
+       3. PAGE NAVIGATION WITH 3D TRANSITIONS
+       ===================================================================== */
+    function switchPage(pageId) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + pageId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.target === pageId);
+      });
+      if (pageId === 'map') audioEngine.playSonarPing();
+    }
+
+    document.querySelectorAll('.nav-pill').forEach(btn => {
+      btn.addEventListener('click', () => switchPage(btn.dataset.target));
+    });
+
+    /* =====================================================================
+       4. 3D MOUSE-TRACKING TILT EFFECT ON GLASS CARDS
+       ===================================================================== */
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rx = ((y / rect.height) - 0.5) * -8;
+        const ry = ((x / rect.width) - 0.5) * 8;
+        card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(6px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+      });
+    });
+
+    /* =====================================================================
+       5. EMERGENCY ALERT BUTTON LOGIC
+       ===================================================================== */
+    let alertActive = false;
+    document.getElementById('activateAlertBtn').addEventListener('click', function() {
+      alertActive = !alertActive;
+      document.body.classList.toggle('alert-active', alertActive);
+      const status = document.getElementById('homeAlertStatus');
+      const sub = document.getElementById('homeAlertSub');
+      const iconBox = document.getElementById('homeAlertIconBox');
+      const icon = document.getElementById('homeAlertIcon');
+      const btnText = document.getElementById('alertBtnText');
+
+      if (alertActive) {
+        audioEngine.playAlertSiren();
+        this.classList.remove('btn-neon');
+        this.classList.add('btn-danger-neon');
+        btnText.textContent = 'SILENCE ALERT';
+        status.textContent = 'CRITICAL';
+        status.className = 'font-display font-bold text-2xl text-dangerGlow text-glow-danger mt-0.5';
+        sub.textContent = 'Emergency siren broadcasted!';
+        iconBox.className = 'w-14 h-14 rounded-2xl bg-dangerGlow/20 border border-dangerGlow/50 flex items-center justify-center text-dangerGlow text-2xl shrink-0 animate-pulse';
+        icon.className = 'fa-solid fa-triangle-exclamation';
+
+        // Add to alert feed
+        const feed = document.getElementById('alertFeed');
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-2 rounded-xl bg-dangerGlow/15 border border-dangerGlow/40 text-dangerGlow';
+        item.innerHTML = '<span><i class="fa-solid fa-bell mr-2"></i>Manual Emergency Alert Activated</span><span class="opacity-70">Just now</span>';
+        feed.prepend(item);
+      } else {
+        this.classList.add('btn-neon');
+        this.classList.remove('btn-danger-neon');
+        btnText.textContent = 'ACTIVATE ALERT';
+        status.textContent = 'Safe';
+        status.className = 'font-display font-bold text-2xl text-emeraldGlow mt-0.5';
+        sub.textContent = 'Zero critical leaks detected';
+        iconBox.className = 'w-14 h-14 rounded-2xl bg-emeraldGlow/15 border border-emeraldGlow/40 flex items-center justify-center text-emeraldGlow text-2xl shrink-0';
+        icon.className = 'fa-solid fa-shield-check';
+      }
+    });
+
+    /* =====================================================================
+       6. LIVE AREA MAP ZONES & INTERACTIVE PINS
+       ===================================================================== */
+    const mapZones = [
+      { id: 1, name: 'Gulshan-e-Iqbal', flow: '92%', pressure: '52 PSI', valve: 'OPEN', status: 'OPTIMAL', color: '#00f2ff', x: 80, y: 65 },
+      { id: 2, name: 'Sector-4 Flow', flow: '94%', pressure: '55 PSI', valve: 'OPEN', status: 'OPTIMAL', color: '#00f59b', x: 185, y: 155 },
+      { id: 3, name: 'Reservoir A', flow: '88%', pressure: '49 PSI', valve: 'OPEN', status: 'STABLE', color: '#00f2ff', x: 315, y: 75 },
+      { id: 4, name: 'Sector-7 Pipeline', flow: '64%', pressure: '34 PSI', valve: 'AUTO', status: 'RESOLVED', color: '#ffb703', x: 380, y: 165 },
+      { id: 5, name: 'Clifton Block 2', flow: '81%', pressure: '46 PSI', valve: 'OPEN', status: 'STABLE', color: '#00f59b', x: 115, y: 275 },
+      { id: 6, name: 'Defence Phase 2', flow: '76%', pressure: '41 PSI', valve: 'OPEN', status: 'NORMAL', color: '#00f2ff', x: 340, y: 265 }
+    ];
+
+    const pinsContainer = document.getElementById('mapPinsContainer');
+    const zoneList = document.getElementById('mapZoneList');
+
+    function selectZone(zone) {
+      audioEngine.playSonarPing();
+      document.getElementById('detailName').textContent = zone.name;
+      document.getElementById('detailFlow').textContent = zone.flow;
+      document.getElementById('detailPressure').textContent = zone.pressure;
+      document.getElementById('detailValve').textContent = zone.valve;
+      const badge = document.getElementById('detailBadge');
+      badge.textContent = zone.status;
+      badge.style.color = zone.color;
+      badge.style.borderColor = zone.color + '66';
+    }
+
+    mapZones.forEach(z => {
+      // Create 3D Map Pin
+      const pin = document.createElement('div');
+      pin.className = 'map-pin';
+      pin.style.left = z.x + 'px';
+      pin.style.top = z.y + 'px';
+      pin.innerHTML = `
+        <div class="relative flex flex-col items-center">
+          <div class="w-4 h-4 rounded-full relative z-10 border-2 border-white shadow-lg" style="background:${z.color}; box-shadow:0 0 18px ${z.color};"></div>
+          <div class="pin-pulse absolute top-0 w-4 h-4 rounded-full" style="border:2px solid ${z.color};"></div>
+          <span class="mt-1 px-2 py-0.5 rounded bg-navy-950/90 border border-white/20 text-[9px] font-bold text-white whitespace-nowrap">${z.name}</span>
+        </div>
+      `;
+      pin.addEventListener('click', () => selectZone(z));
+      pinsContainer.appendChild(pin);
+
+      // Create List Item
+      const item = document.createElement('div');
+      item.className = 'glass-card rounded-xl p-3 flex items-center justify-between cursor-pointer hover:border-cyanGlow sfx-btn';
+      item.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${z.color}; box-shadow:0 0 10px ${z.color};"></span>
+          <div>
+            <div class="text-xs font-bold text-white">${z.name}</div>
+            <div class="text-[10px] text-slate-400">Pressure: ${z.pressure}</div>
+          </div>
+        </div>
+        <span class="text-xs font-display font-bold" style="color:${z.color}">${z.flow}</span>
+      `;
+      item.addEventListener('click', () => selectZone(z));
+      zoneList.appendChild(item);
+    });
+
+    // Zoom Controls
+    let mapScale = 1;
+    const isoPlane = document.getElementById('isoMapPlane');
+    const applyMapTransform = () => {
+      isoPlane.style.transform = `rotateX(54deg) rotateZ(-36deg) scale(${mapScale})`;
+    };
+    document.getElementById('zoomInBtn').addEventListener('click', () => { mapScale = Math.min(1.4, mapScale + 0.15); applyMapTransform(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { mapScale = Math.max(0.75, mapScale - 0.15); applyMapTransform(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', () => { mapScale = 1; applyMapTransform(); });
+
+    /* =====================================================================
+       7. SCHEDULE & TANKER BOOKING
+       ===================================================================== */
+    let selectedCap = '2500L';
+    let selectedEta = '35 MINS';
+
+    document.querySelectorAll('.cap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cap-btn').forEach(b => {
+          b.className = 'cap-btn glass-card py-2.5 rounded-xl font-bold text-sm text-slate-300 border-white/15 sfx-btn';
+        });
+        btn.className = 'cap-btn active glass-card py-2.5 rounded-xl font-bold text-sm text-cyanGlow border-cyanGlow bg-cyanGlow/15 shadow-[0_0_16px_rgba(0,242,255,0.35)] sfx-btn';
+        selectedCap = btn.dataset.cap;
+        selectedEta = btn.dataset.eta;
+        document.getElementById('tankerEta').textContent = selectedEta;
+        document.getElementById('tankerPrice').textContent = btn.dataset.price;
+      });
+    });
+
+    function selectSlot(el, slotName) {
+      el.classList.add('border-cyanGlow');
+      audioEngine.playClickBloop();
+    }
+
+    document.getElementById('confirmBookingBtn').addEventListener('click', () => {
+      audioEngine.playSuccessChord();
+      // Create expanding water ripple
+      const ripple = document.createElement('div');
+      ripple.className = 'ripple-ring';
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 1100);
+
+      document.getElementById('modalMsg').textContent = `Your ${selectedCap} express water tanker has been confirmed and is en route to your area.`;
+      document.getElementById('modalEta').textContent = selectedEta;
+      const modal = document.getElementById('bookingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    function closeModal() {
+      const modal = document.getElementById('bookingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Live Countdown Timer
+    let totalSecs = 1 * 3600 + 42 * 60 + 9;
+    setInterval(() => {
+      if (totalSecs > 0) totalSecs--;
+      const h = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSecs % 60).padStart(2, '0');
+      document.getElementById('liveCountdown').textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    /* =====================================================================
+       8. INTERACTIVE 3D WATER GLOBE (CANVAS)
+       ===================================================================== */
+    const globeCanvas = document.getElementById('globeCanvas');
+    const gCtx = globeCanvas.getContext('2d');
+    let gAngle = 0;
+
+    function resizeGlobe() {
+      globeCanvas.width = 380;
+      globeCanvas.height = 340;
+    }
+    resizeGlobe();
+
+    // Generate Fibonacci sphere points
+    const spherePoints = [];
+    const N = 260;
+    for (let i = 0; i < N; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / N);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      spherePoints.push({
+        x: Math.sin(phi) * Math.cos(theta),
+        y: Math.cos(phi),
+        z: Math.sin(phi) * Math.sin(theta)
+      });
+    }
+
+    function drawGlobe() {
+      gCtx.clearRect(0, 0, globeCanvas.width, globeCanvas.height);
+      const cx = globeCanvas.width / 2;
+      const cy = globeCanvas.height / 2;
+      const R = 112;
+
+      // Ambient Glow Halo
+      const grad = gCtx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.45);
+      grad.addColorStop(0, 'rgba(0, 242, 255, 0.28)');
+      grad.addColorStop(0.55, 'rgba(0, 140, 255, 0.12)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      gCtx.fillStyle = grad;
+      gCtx.beginPath();
+      gCtx.arc(cx, cy, R * 1.45, 0, Math.PI * 2);
+      gCtx.fill();
+
+      // Orbital Wave Ring
+      gCtx.save();
+      gCtx.translate(cx, cy);
+      gCtx.rotate(-0.22);
+      gCtx.strokeStyle = 'rgba(0, 242, 255, 0.45)';
+      gCtx.lineWidth = 1.6;
+      gCtx.beginPath();
+      gCtx.ellipse(0, 0, R * 1.32, R * 0.34, 0, 0, Math.PI * 2);
+      gCtx.stroke();
+      gCtx.restore();
+
+      // Rotate & Draw 3D Points
+      gAngle += 0.008;
+      spherePoints.forEach(p => {
+        const xRot = p.x * Math.cos(gAngle) - p.z * Math.sin(gAngle);
+        const zRot = p.x * Math.sin(gAngle) + p.z * Math.cos(gAngle);
+        const scale = 2.4 / (2.4 - zRot * 0.7);
+        const px = cx + xRot * R * scale;
+        const py = cy + p.y * R * scale;
+        const alpha = (zRot + 1.2) / 2.2;
+        gCtx.fillStyle = `rgba(0, 242, 255, ${Math.min(1, alpha * 0.9)})`;
+        gCtx.beginPath();
+        gCtx.arc(px, py, Math.max(1.2, 2.5 * scale), 0, Math.PI * 2);
+        gCtx.fill();
+      });
+
+      requestAnimationFrame(drawGlobe);
+    }
+
+    /* =====================================================================
+       9. BACKGROUND FLOATING 3D WATER DROPLETS
+       ===================================================================== */
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bCtx = bgCanvas.getContext('2d');
+    let drops = [];
+
+    function resizeBg() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeBg);
+    resizeBg();
+
+    for (let i = 0; i < 28; i++) {
+      drops.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 3.5 + 1.2,
+        vy: Math.random() * 0.45 + 0.15,
+        alpha: Math.random() * 0.45 + 0.15
+      });
+    }
+
+    function drawBg() {
+      bCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      drops.forEach(d => {
+        d.y -= d.vy;
+        if (d.y < -10) {
+          d.y = bgCanvas.height + 10;
+          d.x = Math.random() * bgCanvas.width;
+        }
+        bCtx.fillStyle = `rgba(0, 242, 255, ${d.alpha})`;
+        bCtx.beginPath();
+        bCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        bCtx.fill();
+      });
+      requestAnimationFrame(drawBg);
+    }
+
+    // Start Loops on Load
+    window.onload = () => {
+      drawGlobe();
+      drawBg();
+    };
+  </script>
+\n  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>\n  <script src="/config.js"></script>\n  <script src="/paani-integration.js"></script>\n</body>
+</html>

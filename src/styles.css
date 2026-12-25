@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; min-height: 100%; margin: 0; }
+body { background: #02050c; }
+.app-shell { position: relative; width: 100%; min-height: 100vh; overflow: hidden; }
+.experience-frame { display: block; width: 100%; height: 100vh; min-height: 720px; border: 0; background: #02050c; }
+.loading-screen { position: fixed; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #e2f1ff; background: radial-gradient(circle at 50% 35%, #0b1b3a, #02050c 70%); font: 14px Inter, sans-serif; transition: opacity .3s ease; }
+.loading-screen strong { color: #00f2ff; font: 700 22px 'Space Grotesk', sans-serif; letter-spacing: .12em; }
+.loading-screen span { color: #9bb9cf; font-size: 12px; }
+.drop { font-size: 42px; filter: drop-shadow(0 0 18px #00f2ff); animation: float 1.8s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-9px); } }
+@media (max-width: 640px) { .experience-frame { min-height: 100vh; } }
